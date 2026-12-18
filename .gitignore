@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.gradle/
+.idea/
+local.properties
+**/build/
+*.keystore
+*.jks
+pairing.key
+.DS_Store
+.env
+.env.*

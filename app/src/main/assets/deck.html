@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pocket Deck Studio</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;font:16px Roboto,system-ui,sans-serif;color:#f7f8fc;background:linear-gradient(145deg,#363940,#1e2025 55%,#151619);min-height:100vh}main{height:100vh;height:100dvh;max-width:700px;margin:auto;padding:max(16px,env(safe-area-inset-top)) 15px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}header,.line,.knobs,.row,nav{display:flex;align-items:center;gap:8px;justify-content:space-between}header strong{font-size:22px;letter-spacing:-1px}button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid #484951;background:#292c33;border-radius:12px;padding:8px 12px}button:active{transform:translateY(2px)}button:disabled{opacity:.55}button:focus-visible,input:focus-visible{outline:3px solid #96f4ea}input{min-width:0;width:100%;padding:12px;border-radius:10px;border:1px solid #606570;background:#15171c}h1{margin:6px 0;font-size:clamp(24px,5vw,32px);letter-spacing:-1px}p,small{color:#c6cbd6;line-height:1.45}#setup{overflow:auto}#devices{display:grid;gap:6px;margin:10px 0}label{display:block;margin:10px 0 5px}form button{background:#93e6da;color:#10211e;font-weight:bold}.panel{flex:1;display:flex;flex-direction:column;min-height:0;gap:10px}.keys{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr);gap:9px;background:#121316;border-radius:20px;padding:9px;box-shadow:inset 0 3px 8px #050505}.key{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(145deg,#35383e,#202127 58%,#191a1e);border-color:#44464c;border-bottom:4px solid #07080a;box-shadow:0 3px 3px #08090a,inset 0 1px #ffffff18;overflow-wrap:anywhere;font-size:14px;font-weight:650}.key i{font-style:normal;color:var(--ink);text-shadow:0 0 16px var(--ink);font-size:clamp(22px,4.4vh,35px)}.key small{font-size:11px;font-weight:400}.strip{border:1px solid #8ebfe278;border-radius:11px;background:linear-gradient(105deg,#134c54,#273f72 58%,#503574);padding:9px 12px;font:13px monospace;min-height:36px;overflow-wrap:anywhere}.knobs{justify-content:space-evenly;padding:6px;background:#141519;border-radius:20px;box-shadow:inset 0 3px 6px #080809}.knobs button{border-radius:50%;width:48px;height:48px;font-size:22px;background:linear-gradient(135deg,#494c53,#16171a);box-shadow:0 3px 4px #050505}.knobs #dial{width:64px;height:64px;touch-action:none;background:conic-gradient(from 35deg,#4b5058,#18191c,#454850,#17181c,#4b5058);border:3px solid #08090b;position:relative}.knobs #dial:before{content:'';position:absolute;top:4px;left:47%;width:3px;height:9px;background:#87efdd;border-radius:2px}nav button{flex:1;font-size:13px;padding:7px 3px}nav [aria-pressed=true],#devices [aria-pressed=true]{color:#a7f4e7;border-color:#7fc5b9;background:#273d39}.row input{flex:1}.hint{margin:0;text-align:center;font-size:12px}#notice{margin:4px 0}#notice:empty{display:none}[hidden]{display:none!important}@media(max-height:650px){main,.panel{gap:5px}.knobs #dial{width:48px;height:48px}.key i{font-size:22px}.keys{gap:5px;padding:5px}}
+</style>
+<main><header><strong>Pocket Deck Studio</strong><button id="switch" hidden>Laptop</button></header>
+<section id="setup"><h1>Connect a laptop</h1><p>Start the companion on your laptop and join the same private Wi-Fi.</p><button id="scan">Find laptops</button><div id="devices"></div><form><label for="address">Laptop address</label><input id="address" required placeholder="Choose a laptop above or enter its address"><label for="code">Pairing code</label><div class="row"><input id="code" inputmode="numeric" autocomplete="off" pattern="[0-9]{6}" maxlength="6" required placeholder="Six digits"><button id="pair">Pair</button></div></form><p role="status" id="notice"></p><button id="resume" hidden>Return to deck</button></section>
+<section class="panel" hidden><div class="line"><h1 id="page"></h1><small id="status" role="status"></small></div><div class="keys"></div><div class="strip" role="status" id="display">Connecting…</div>
+<div class="knobs"><button data-key="quieter" aria-label="Volume down">−</button><button id="dial" aria-label="Mute or unmute volume">♪</button><button data-key="louder" aria-label="Volume up">+</button></div><small class="hint">Volume · slide dial up or down · tap to mute</small><nav aria-label="Control pages"></nav></section></main>
+<script>
+const $=s=>document.querySelector(s);
+const pages={
+Slide:[['chrome','◎','Chrome'],['edge','◒','Edge'],['explorer','▰','Files'],['newTab','⊞','New tab'],['mail0','✉','Gmail'],['mail1','✉','Gmail']],
+Present:[['powerpoint','P','PowerPoint'],['present','▷','Start show'],['prevSlide','←','Previous'],['nextSlide','→','Next'],['black','◼','Black screen'],['end','×','End show']],
+Media:[['play','▷','Play / pause'],['back','≪','Previous track'],['next','≫','Next track'],['mute','♪','Mute'],['quieter','−','Volume down'],['louder','+','Volume up']],
+Desktop:[['desktop','▤','Show desktop'],['tasks','▦','Task view'],['explorer','▰','Files'],['search','⌕','Search'],['snapLeft','⇤','Snap left'],['snapRight','⇥','Snap right']]};
+const colors=['#8de8e1','#a99dff','#ffcc7e','#8cbbff','#ff9dba','#a5d49d'];
+let tab='Slide',mail=[],mac=false,online=false,busy=false,checking=false,last='',host=Laptop.remembered();
+function enable(){document.querySelectorAll('.key,.knobs button').forEach(b=>b.disabled=!online||busy)}
+function draw(){
+ $('#page').textContent=tab;$('.keys').replaceChildren();
+ for(const [id,icon,label] of pages[tab]){
+  if(mac&&id.startsWith('snap'))continue;
+  const b=document.createElement('button');b.className='key';b.dataset.key=id;
+  b.style.setProperty('--ink',colors[$('.keys').children.length%6]);
+  const glyph=document.createElement('i');glyph.textContent=icon;glyph.ariaHidden='true';b.append(glyph,document.createTextNode(label));
+  if(id.startsWith('mail')){const sub=document.createElement('small');sub.textContent=mail[Number(id.slice(-1))]||'Inbox';b.append(sub)}
+  $('.keys').append(b);
+ }
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===tab));enable()
+}
+for(const name of Object.keys(pages)){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{tab=name;draw()};$('nav').append(b)}
+function send(id,label){if(!online||busy)return;busy=true;last=label;enable();Laptop.key(id)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-key]');if(b)send(b.dataset.key,b.getAttribute('aria-label')||b.innerText.split('\n').filter(Boolean).pop())});
+let startY,dragged;
+$('#dial').onpointerdown=e=>{startY=e.clientY;dragged=false;e.target.setPointerCapture(e.pointerId)};
+$('#dial').onpointermove=e=>{if(startY==null)return;const dy=e.clientY-startY;if(Math.abs(dy)>14){dragged=true;if(!busy){send(dy<0?'louder':'quieter',dy<0?'Volume up':'Volume down');startY=e.clientY}}};
+$('#dial').onpointerup=()=>{startY=null};$('#dial').onpointercancel=()=>{startY=null;dragged=true};$('#dial').onclick=e=>{if(!dragged||e.detail===0)send('mute','Mute');dragged=false};
+function scan(){$('#devices').replaceChildren();$('#notice').textContent='Looking for laptops…';$('#scan').disabled=true;Laptop.scan()}
+function showSetup(){$('.panel').hidden=true;$('#setup').hidden=false;$('#switch').hidden=true;$('#resume').hidden=!host;scan()}
+function ping(){if(host&&!checking&&!busy&&!$('.panel').hidden){checking=true;Laptop.ping()}}
+function showDeck(){online=false;$('#setup').hidden=true;$('.panel').hidden=false;$('#switch').hidden=false;$('#display').textContent='Connecting…';draw();ping()}
+$('#switch').onclick=showSetup;$('#resume').onclick=showDeck;$('#scan').onclick=scan;
+$('form').onsubmit=e=>{e.preventDefault();$('#pair').disabled=true;$('#notice').textContent='Pairing…';Laptop.pair($('#address').value.trim(),$('#code').value)};
+function receive(type,value){
+ if(type==='found'){const d=JSON.parse(value),b=document.createElement('button');b.textContent=d.name+' · '+d.ip;b.onclick=()=>{$('#address').value=d.ip;$('#code').focus()};$('#devices').append(b)}
+ if(type==='scanEnd'){$('#scan').disabled=false;$('#notice').textContent=$('#devices').children.length?'Choose your laptop.':'Enter the address printed by the companion if discovery is blocked.'}
+ if(type==='notice'||type==='pairError'){$('#notice').textContent=value;$('#pair').disabled=false}
+ if(type==='paired'){host=value;$('#pair').disabled=false;$('#code').value='';showDeck()}
+ if(type==='online'){checking=false;const d=JSON.parse(value);if(!online)$('#display').textContent='Ready · '+host;online=true;mac=d.mac;mail=d.mail;$('#status').textContent='● Connected';draw()}
+ if(type==='offline'){online=false;checking=false;$('#status').textContent='○ Offline';$('#display').textContent=value;enable()}
+ if(type==='sent'||type==='failed'){busy=false;$('#display').textContent=type==='sent'?last+' · sent':value;enable()}
+ if(type==='unpaired'){host='';checking=false;busy=false;online=false;showSetup();$('#notice').textContent=value}
+}
+if(host)showDeck();else showSetup();
+setInterval(()=>{if(!document.hidden)ping()},5000);
+</script></html>
